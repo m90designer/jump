@@ -2,58 +2,66 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Jump Game PlayFun</title>
+<meta name="x-ogp-key" content="41aebccc-c2bc-4799-a891-47a3a9414409" />
+<title>Jump Game - PlayFun SDK</title>
+
 <style>
 body { margin:0; overflow:hidden; background:#87CEEB; text-align:center; }
 canvas { display:block; margin:auto; background:#87CEEB; }
-#jumpBtn {
+
+.controls {
     position:absolute;
-    bottom:30px;
+    bottom:20px;
     left:50%;
     transform:translateX(-50%);
-    padding:15px 40px;
-    font-size:20px;
+}
+
+button {
+    padding:12px 25px;
+    font-size:18px;
+    margin:5px;
     background:#ffcc00;
     border:none;
-    border-radius:10px;
+    border-radius:8px;
 }
 </style>
+
+<script src="https://sdk.play.fun"></script>
 </head>
+
 <body>
 
 <canvas id="gameCanvas" width="500" height="300"></canvas>
-<button id="jumpBtn">JUMP</button>
 
-<!-- PLAY.FUN SDK -->
-<script src="https://cdn.play.fun/sdk.js"></script>
+<div class="controls">
+    <button id="jumpBtn">JUMP (SPACE)</button>
+    <button id="resetBtn">RESET</button>
+</div>
 
 <script>
-/* ===== SAFE SDK INIT ===== */
-let playfun = null;
-if (typeof PlayFunSDK !== "undefined") {
-    playfun = new PlayFunSDK({
-        gameId: "YOUR_GAME_ID_HERE"
-    });
-}
+/* ================= INIT SDK ================= */
+let sdk = new OpenGameSDK({ ui: { usePointsWidget: true } });
+let sdkReady = false;
 
-/* ===== SETUP ===== */
+sdk.init({ gameId: "cf1b3653-72b8-4662-ace0-501d3939c487" }).then(() => {
+    console.log("SDK Ready");
+    sdkReady = true;
+});
+
+/* ================= GAME SETUP ================= */
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const jumpBtn = document.getElementById("jumpBtn");
+const resetBtn = document.getElementById("resetBtn");
 
 let score = 0;
 let gameOver = false;
 
-/* ===== SIMPLE IMAGE CREATION (NO EXTERNAL URL) ===== */
-function drawBackground() {
-    ctx.fillStyle = "#87CEEB";
-    ctx.fillRect(0,0,canvas.width,canvas.height);
+/* ================= SOUND ================= */
+const jumpSound = new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg");
+const hitSound = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
 
-    ctx.fillStyle = "#228B22";
-    ctx.fillRect(0,260,canvas.width,40);
-}
-
-/* ===== PLAYER ===== */
+/* ================= PLAYER ================= */
 let player = {
     x: 80,
     y: 220,
@@ -64,7 +72,7 @@ let player = {
     jumpPower: -15
 };
 
-/* ===== OBSTACLE ===== */
+/* ================= OBSTACLE ================= */
 let obstacle = {
     x: 500,
     y: 220,
@@ -73,7 +81,7 @@ let obstacle = {
     speed: 5
 };
 
-/* ===== UPDATE ===== */
+/* ================= UPDATE ================= */
 function update() {
     if (gameOver) return;
 
@@ -90,7 +98,7 @@ function update() {
     if (obstacle.x < -40) {
         obstacle.x = 500;
         score++;
-        if (playfun) playfun.addPoints(1);
+        if (sdkReady) sdk.addPoints(1);
     }
 
     if (
@@ -103,17 +111,19 @@ function update() {
     }
 }
 
-/* ===== DRAW ===== */
+/* ================= DRAW ================= */
 function draw() {
-    drawBackground();
+    ctx.fillStyle = "#87CEEB";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
 
-    // Player (vẽ nhân vật dạng hình tròn)
+    ctx.fillStyle = "#228B22";
+    ctx.fillRect(0,260,canvas.width,40);
+
     ctx.fillStyle = "yellow";
     ctx.beginPath();
-    ctx.arc(player.x + 20, player.y + 20, 20, 0, Math.PI * 2);
+    ctx.arc(player.x+20, player.y+20, 20, 0, Math.PI*2);
     ctx.fill();
 
-    // Obstacle
     ctx.fillStyle = "red";
     ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
 
@@ -122,12 +132,13 @@ function draw() {
     ctx.fillText("Score: " + score, 20, 30);
 
     if (gameOver) {
-        ctx.font = "30px Arial";
-        ctx.fillText("GAME OVER", 170, 150);
+        ctx.font = "28px Arial";
+        ctx.fillText("GAME OVER", 170, 140);
+        ctx.fillText("Press RESET", 175, 170);
     }
 }
 
-/* ===== LOOP ===== */
+/* ================= LOOP ================= */
 function loop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     update();
@@ -136,20 +147,39 @@ function loop() {
 }
 loop();
 
-/* ===== CONTROL ===== */
+/* ================= JUMP FUNCTION ================= */
 function jump() {
-    if (gameOver) return;
-    if (player.y >= 220) {
+    if (!gameOver && player.y >= 220) {
         player.velocity = player.jumpPower;
+        jumpSound.play();
     }
 }
 
+/* ================= END GAME ================= */
 function endGame() {
     gameOver = true;
-    if (playfun) playfun.endGame();
+    hitSound.play();
+    if (sdkReady) sdk.endGame();
 }
 
+/* ================= RESET ================= */
+function resetGame() {
+    score = 0;
+    gameOver = false;
+    player.y = 220;
+    player.velocity = 0;
+    obstacle.x = 500;
+}
+
+/* ================= CONTROLS ================= */
 jumpBtn.addEventListener("click", jump);
+resetBtn.addEventListener("click", resetGame);
+
+document.addEventListener("keydown", function(e) {
+    if (e.code === "Space") {
+        jump();
+    }
+});
 </script>
 
 </body>
